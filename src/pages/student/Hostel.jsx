@@ -4,8 +4,10 @@ import Modal from '../../components/Modal'
 import PageBanner from '../../components/PageBanner'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
-import { useLocalStorage } from '../../hooks/useLocalStorage'
-import { MESS_MENU, STARTING_TICKETS, TICKET_CATEGORIES, TICKET_PRIORITIES } from '../../data/hostel'
+import FetchStatus from '../../components/FetchStatus'
+import { useFetch } from '../../hooks/useFetch'
+import { API_URL, addTicket } from '../../api/api'
+import { MESS_MENU, TICKET_CATEGORIES, TICKET_PRIORITIES } from '../../data/hostel'
 import { logActivity } from '../../utils/storage'
 
 const ROOM = 'Block B — Room 304'
@@ -20,7 +22,10 @@ function TicketStatus({ status }) {
 export default function Hostel() {
   const { user } = useAuth()
   const showToast = useToast()
-  const [tickets, setTickets] = useLocalStorage('edupixel_hostel_tickets', STARTING_TICKETS)
+  // GET /tickets from json-server (newest first)
+  const { data, setData, loading, error, retry } = useFetch(`${API_URL}/tickets`)
+  const tickets = data ? [...data].reverse() : []
+  const [saving, setSaving] = useState(false)
   const [showModal, setShowModal] = useState(false)
   const [ticket, setTicket] = useState(EMPTY_TICKET)
 
@@ -32,7 +37,7 @@ export default function Hostel() {
     setTicket({ ...ticket, [name]: value })
   }
 
-  function submitTicket() {
+  async function submitTicket() {
     if (!ticket.issue.trim()) {
       showToast('Please provide a brief description of the issue.', 'warning', 'FIELD REQUIRED')
       return
@@ -49,11 +54,23 @@ export default function Hostel() {
       date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
     }
 
-    setTickets([newTicket, ...tickets])
-    logActivity('Hostel Maintenance Logged', `${user.name} (${ROOM}) logged ${newTicket.category} complaint`, user.name)
-    setShowModal(false)
-    setTicket(EMPTY_TICKET)
-    showToast(`✓ Ticket ${newTicket.id} logged successfully! Warden dispatched notification.`, 'success', 'MAINTENANCE LOGGED')
+    setSaving(true)
+    try {
+      const saved = await addTicket(newTicket) // POST /tickets
+      setData([...data, saved])
+      logActivity('Hostel Maintenance Logged', `${user.name} (${ROOM}) logged ${saved.category} complaint`, user.name)
+      setShowModal(false)
+      setTicket(EMPTY_TICKET)
+      showToast(
+        `✓ Ticket ${saved.id} logged successfully! Warden dispatched notification.`,
+        'success',
+        'MAINTENANCE LOGGED',
+      )
+    } catch (err) {
+      showToast(`Could not save the ticket. ${err.message}`, 'error', 'SERVER ERROR')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -93,51 +110,55 @@ export default function Hostel() {
             <div>
               <h3 className="text-3xl font-bold text-primary uppercase">My Maintenance Tickets</h3>
               <p className="text-on-surface-variant text-xs font-mono">
-                Live tracking synced across Student & Warden portals via LocalStorage
+                Live tracking synced across Student & Warden portals via the REST API
               </p>
             </div>
             <span className="pixel-badge pixel-badge-gold">{tickets.length} Registered Tickets</span>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="pixel-table">
-              <thead>
-                <tr>
-                  <th style={{ width: '20%' }}>Ticket ID & Category</th>
-                  <th style={{ width: '40%' }}>Issue Description</th>
-                  <th style={{ width: '20%' }}>Logged Date</th>
-                  <th style={{ width: '20%' }}>Current Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {tickets.length === 0 && (
+          <FetchStatus loading={loading} error={error} onRetry={retry} loadingText="Loading maintenance tickets..." />
+
+          {!loading && !error && (
+            <div className="overflow-x-auto">
+              <table className="pixel-table">
+                <thead>
                   <tr>
-                    <td colSpan="4" className="text-center py-6 text-on-surface-variant font-mono">
-                      No maintenance tickets logged yet. Everything is in order!
-                    </td>
+                    <th style={{ width: '20%' }}>Ticket ID & Category</th>
+                    <th style={{ width: '40%' }}>Issue Description</th>
+                    <th style={{ width: '20%' }}>Logged Date</th>
+                    <th style={{ width: '20%' }}>Current Status</th>
                   </tr>
-                )}
-                {tickets.map((t) => (
-                  <tr key={t.id}>
-                    <td className="font-bold">
-                      <div className="text-primary">{t.id}</div>
-                      <span className="pixel-badge text-xs">{t.category}</span>
-                    </td>
-                    <td className="text-sm">
-                      <div className="font-bold">{t.issue}</div>
-                      <div className="text-xs text-on-surface-variant font-mono mt-1">
-                        Priority: {t.priority || 'Normal'} | {t.room}
-                      </div>
-                    </td>
-                    <td className="font-mono text-sm">{t.date}</td>
-                    <td>
-                      <TicketStatus status={t.status} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {tickets.length === 0 && (
+                    <tr>
+                      <td colSpan="4" className="text-center py-6 text-on-surface-variant font-mono">
+                        No maintenance tickets logged yet. Everything is in order!
+                      </td>
+                    </tr>
+                  )}
+                  {tickets.map((t) => (
+                    <tr key={t.id}>
+                      <td className="font-bold">
+                        <div className="text-primary">{t.id}</div>
+                        <span className="pixel-badge text-xs">{t.category}</span>
+                      </td>
+                      <td className="text-sm">
+                        <div className="font-bold">{t.issue}</div>
+                        <div className="text-xs text-on-surface-variant font-mono mt-1">
+                          Priority: {t.priority || 'Normal'} | {t.room}
+                        </div>
+                      </td>
+                      <td className="font-mono text-sm">{t.date}</td>
+                      <td>
+                        <TicketStatus status={t.status} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
         {/* Mess menu */}
@@ -198,11 +219,15 @@ export default function Hostel() {
           onClose={() => setShowModal(false)}
           footer={
             <>
-              <button type="button" className="btn-pixel btn-pixel-secondary text-sm py-2 px-4" onClick={() => setShowModal(false)}>
+              <button
+                type="button"
+                className="btn-pixel btn-pixel-secondary text-sm py-2 px-4"
+                onClick={() => setShowModal(false)}
+              >
                 Cancel
               </button>
-              <button type="button" className="btn-pixel text-sm py-2 px-4" onClick={submitTicket}>
-                Submit Ticket
+              <button type="button" disabled={saving} className="btn-pixel text-sm py-2 px-4" onClick={submitTicket}>
+                {saving ? 'Saving...' : 'Submit Ticket'}
               </button>
             </>
           }
@@ -219,7 +244,13 @@ export default function Hostel() {
                 <label htmlFor="ticket-category" className="block font-bold text-xs uppercase mb-1">
                   Issue Category
                 </label>
-                <select id="ticket-category" name="category" className="pixel-input mb-0" value={ticket.category} onChange={handleChange}>
+                <select
+                  id="ticket-category"
+                  name="category"
+                  className="pixel-input mb-0"
+                  value={ticket.category}
+                  onChange={handleChange}
+                >
                   {TICKET_CATEGORIES.map((c) => (
                     <option key={c.value} value={c.value}>
                       {c.label}
@@ -231,7 +262,13 @@ export default function Hostel() {
                 <label htmlFor="ticket-priority" className="block font-bold text-xs uppercase mb-1">
                   Urgency Level
                 </label>
-                <select id="ticket-priority" name="priority" className="pixel-input mb-0" value={ticket.priority} onChange={handleChange}>
+                <select
+                  id="ticket-priority"
+                  name="priority"
+                  className="pixel-input mb-0"
+                  value={ticket.priority}
+                  onChange={handleChange}
+                >
                   {TICKET_PRIORITIES.map((p) => (
                     <option key={p.value} value={p.value}>
                       {p.label}

@@ -1,25 +1,4 @@
-export const STARTING_TICKETS = [
-  {
-    id: 'HST-3041',
-    room: 'Block B — Room 304',
-    studentName: 'Arjun Sharma',
-    category: 'Plumbing',
-    issue: 'Geyser not heating up properly in the morning',
-    status: 'RESOLVED',
-    priority: 'Medium',
-    date: '20 August 2026',
-  },
-  {
-    id: 'HST-3042',
-    room: 'Block B — Room 304',
-    studentName: 'Arjun Sharma',
-    category: 'Electrical',
-    issue: 'Ceiling fan regulator is stuck at maximum speed',
-    status: 'IN_PROGRESS',
-    priority: 'High',
-    date: '23 August 2026',
-  },
-]
+// The tickets themselves are stored by json-server in server/db.json
 
 export const TICKET_CATEGORIES = [
   { value: 'Plumbing / Washroom', label: '🚿 Plumbing / Water Supply' },

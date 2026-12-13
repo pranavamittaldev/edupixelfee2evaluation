@@ -866,6 +866,12 @@ textarea:focus-visible {
   outline-offset: 2px;
 }
 
+/* A button that is busy (e.g. "Submitting...") looks faded and can't be clicked again */
+.btn-pixel:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 /* People who turn on "reduce motion" in their system settings get no animations */
 @media (prefers-reduced-motion: reduce) {
   *,

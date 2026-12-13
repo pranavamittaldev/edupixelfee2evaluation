@@ -5,21 +5,30 @@ EduPixel is a student management portal with a retro pixel-art look. It has two 
 - **Student portal:** dashboard, attendance, grades, timetable, fee payment with receipts, leave and certificate requests, hostel tickets, documents, library, transport, career, support and settings.
 - **Faculty / admin portal:** student search with filters, class rosters with roll-number lookup, approving or rejecting leave requests, student feedback, document checks, timetable editing, a leaderboard and an activity log.
 
-This version is built with **React 19 + React Hooks**, **React Router**, **Vite** and **Tailwind CSS**. Data is kept in the browser with `localStorage` and `sessionStorage`; there is no backend yet. The original HTML/CSS/JS version is kept in `legacy/`.
+This version is built with **React 19 + React Hooks**, **React Router**, **Vite** and **Tailwind CSS**. Requests, leave decisions and hostel tickets are stored by a small REST API (**json-server**). The app also uses two public REST APIs: **Open Library** (book search) and **GitHub** (a student's projects). Login and settings are kept in the browser with `localStorage` and `sessionStorage`. The original HTML/CSS/JS version is kept in `legacy/`.
 
 ## How to run it
 
 You need Node.js 20.19 or newer.
 
+Open **two terminals** in the project folder:
+
 ```bash
+# terminal 1: the REST API (json-server) on http://localhost:3001
 npm install
+npm run server
+
+# terminal 2: the website
 npm run dev
 ```
 
-Then open the address Vite prints (usually http://localhost:5173).
+Then open the address Vite prints (usually http://localhost:5173). If the API is not running, the Requests, Leaves and Hostel pages show an error with a **Try Again** button.
+
+The API address is set in `.env` (copy `.env.example` to `.env`). To reset the sample data, run `git checkout server/db.json`.
 
 | Command | What it does |
 |---|---|
+| `npm run server` | Starts the REST API (json-server) from `server/db.json` |
 | `npm run dev` | Starts the development server |
 | `npm run build` | Makes the production build in `dist/` |
 | `npm run preview` | Serves the production build |
@@ -36,6 +45,16 @@ The login form fills these in for you. You can also make a new account with **Si
 
 **Try this:** log in as the student, apply for a leave on **Requests**, then log out. Log in as the admin, approve it on **Leaves**, then log in as the student again. The request now shows **APPROVED**.
 
+## REST APIs used
+
+| API | Used on | Calls |
+|---|---|---|
+| json-server (ours) | Requests, Leaves, Hostel | `GET /requests`, `POST /requests`, `PATCH /requests/:id` (approve/reject), `DELETE /requests/:id` (withdraw), `GET /tickets`, `POST /tickets` |
+| Open Library | Library | `GET https://openlibrary.org/search.json?q=...` |
+| GitHub | Career | `GET https://api.github.com/users/<username>/repos` |
+
+Every API call shows a **loading** message, an **empty** message when nothing comes back, an **error** message with a **Try Again** button, and the data on **success**. GitHub allows 60 requests an hour without a key.
+
 ## Folder structure
 
 ```
@@ -47,12 +66,14 @@ src/
   components/       Navbar, MobileDrawer, MobileBottomBar, Footer, Logo,
                     Modal, PageBanner, ProtectedRoute
   context/          AuthContext (who is logged in), ToastContext (pop-up messages)
-  hooks/            useLocalStorage (our own custom hook)
+  api/              api.js: POST / PATCH / DELETE calls to json-server
+  hooks/            useLocalStorage and useFetch (our own custom hooks)
   data/             starting data: accounts, fees, requests, hostel, classes, students, menu links
   utils/            storage.js (safe JSON read/write, activity log), sound.js (button sounds)
   pages/            Landing, Login, Loading, NotFound
   pages/student/    the 20 student pages
   pages/admin/      the 12 admin pages
+server/db.json      the data json-server serves (requests and tickets)
 public/             logo and background images
 legacy/             the old HTML version of the project
 ```
@@ -70,7 +91,7 @@ legacy/             the old HTML version of the project
 | `useMemo` | `pages/student/Fees.jsx` (amount due), `pages/admin/Search.jsx` (filtered list) |
 | `useCallback` | `context/ToastContext.jsx` (`showToast`) |
 | `useContext` and the Context API | `context/AuthContext.jsx`, `context/ToastContext.jsx` |
-| Custom hook | `hooks/useLocalStorage.js`, used in Fees, Requests, Leaves, Hostel and Settings |
+| Custom hooks | `hooks/useLocalStorage.js` (Fees, Settings, Career), `hooks/useFetch.js` (Requests, Leaves, Hostel, Library, Career) |
 | Controlled forms and validation | `pages/Login.jsx`, `pages/student/Requests.jsx`, `pages/student/Settings.jsx`, `pages/admin/Escalations.jsx` |
 | Events (click, change, submit) | `pages/admin/Feedback.jsx`, `pages/admin/Leaves.jsx`, `pages/student/Hostel.jsx` |
 | Routing: nested routes and `<Outlet>` | `App.jsx`, `layouts/Layout.jsx` |
@@ -78,5 +99,8 @@ legacy/             the old HTML version of the project
 | Dynamic routes (`useParams`) | `pages/admin/ClassDetail.jsx` (`/admin/classes/:classId`) |
 | `useNavigate`, `useSearchParams`, `NavLink` | `pages/Login.jsx`, `components/Navbar.jsx` |
 | 404 page | `pages/NotFound.jsx` |
-| Promises and `async`/`await` with `try`/`catch` | `pages/student/Fees.jsx` (payment) |
+| Promises and `async`/`await` with `try`/`catch` | `pages/student/Fees.jsx` (payment), `api/api.js`, `pages/student/Requests.jsx` |
+| REST API with `fetch` (GET, POST, PATCH, DELETE) | `hooks/useFetch.js`, `api/api.js`, `pages/student/Requests.jsx`, `pages/admin/Leaves.jsx` |
+| Loading, empty, error and success states | `components/FetchStatus.jsx`, `pages/student/Library.jsx`, `pages/student/Career.jsx` |
+| `useEffect` cleanup with `AbortController` | `hooks/useFetch.js` |
 | Browser storage | `utils/storage.js`, `hooks/useLocalStorage.js`, `context/AuthContext.jsx` |

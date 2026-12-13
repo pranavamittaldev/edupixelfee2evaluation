@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom'
 import PageBanner from '../../components/PageBanner'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
-import { useLocalStorage } from '../../hooks/useLocalStorage'
-import { REQUEST_TYPES, STARTING_REQUESTS } from '../../data/requests'
+import FetchStatus from '../../components/FetchStatus'
+import { useFetch } from '../../hooks/useFetch'
+import { API_URL, addRequest, deleteRequest } from '../../api/api'
+import { REQUEST_TYPES } from '../../data/requests'
 import { logActivity } from '../../utils/storage'
 
 const EMPTY_FORM = { category: REQUEST_TYPES[0].value, dates: '', reason: '' }
@@ -18,20 +20,23 @@ function StatusBadge({ status }) {
 export default function Requests() {
   const { user } = useAuth()
   const showToast = useToast()
-  const [requests, setRequests] = useLocalStorage('edupixel_requests', STARTING_REQUESTS)
+  // GET /requests from json-server
+  const { data, setData, loading, error, retry } = useFetch(`${API_URL}/requests`)
+  const requests = data || []
   const [form, setForm] = useState(EMPTY_FORM)
+  const [saving, setSaving] = useState(false)
 
-  // Only this student's requests (the demo student's are shown too, like the old page)
-  const myRequests = requests.filter(
-    (r) => !r.studentName || r.studentName === user.name || r.studentName === 'Arjun Sharma',
-  )
+  // Only this student's requests (the demo student's are shown too, like the old page), newest first
+  const myRequests = requests
+    .filter((r) => !r.studentName || r.studentName === user.name || r.studentName === 'Arjun Sharma')
+    .reverse()
 
   function handleChange(event) {
     const { name, value } = event.target
     setForm({ ...form, [name]: value })
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
 
     if (!form.dates.trim() || !form.reason.trim()) {
@@ -51,15 +56,36 @@ export default function Requests() {
       dateSubmitted: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
     }
 
-    // Newest first
-    setRequests([newRequest, ...requests])
-    logActivity('Student Submitted Request', `${user.name} applied for ${newRequest.category} (${newRequest.id})`, user.name)
-    setForm({ ...form, dates: '', reason: '' })
-    showToast(
-      `✓ Request (${newRequest.category}) submitted as [${newRequest.id}]! Live status is tracking in the log below.`,
-      'success',
-      'APPLICATION DISPATCHED',
-    )
+    setSaving(true)
+    try {
+      // POST /requests: the server saves it and sends the saved copy back
+      const saved = await addRequest(newRequest)
+      setData([...requests, saved])
+      logActivity('Student Submitted Request', `${user.name} applied for ${saved.category} (${saved.id})`, user.name)
+      setForm({ ...form, dates: '', reason: '' })
+      showToast(
+        `✓ Request (${saved.category}) submitted as [${saved.id}]! Live status is tracking in the log below.`,
+        'success',
+        'APPLICATION DISPATCHED',
+      )
+    } catch (err) {
+      showToast(`Could not submit the request. ${err.message}`, 'error', 'SERVER ERROR')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // DELETE /requests/:id (only allowed while the request is still pending)
+  async function withdraw(id) {
+    if (!window.confirm(`Withdraw request ${id}?`)) return
+    try {
+      await deleteRequest(id)
+      setData(requests.filter((r) => r.id !== id))
+      logActivity('Student Withdrew Request', `${user.name} withdrew ${id}`, user.name)
+      showToast(`Request ${id} has been withdrawn.`, 'info', 'REQUEST WITHDRAWN')
+    } catch (err) {
+      showToast(`Could not withdraw the request. ${err.message}`, 'error', 'SERVER ERROR')
+    }
   }
 
   return (
@@ -87,7 +113,13 @@ export default function Requests() {
                 <label htmlFor="req-type" className="block font-bold text-on-surface text-sm uppercase mb-1">
                   Application Type
                 </label>
-                <select id="req-type" name="category" className="pixel-input mb-0" value={form.category} onChange={handleChange}>
+                <select
+                  id="req-type"
+                  name="category"
+                  className="pixel-input mb-0"
+                  value={form.category}
+                  onChange={handleChange}
+                >
                   {REQUEST_TYPES.map((type) => (
                     <option key={type.value} value={type.value}>
                       {type.label}
@@ -127,8 +159,8 @@ export default function Requests() {
             </div>
 
             <div className="pt-2">
-              <button type="submit" className="btn-pixel py-3 text-lg w-full md:w-auto">
-                🚀 Submit Application to Administration
+              <button type="submit" disabled={saving} className="btn-pixel py-3 text-lg w-full md:w-auto">
+                {saving ? '⏳ Submitting...' : '🚀 Submit Application to Administration'}
               </button>
             </div>
           </form>
@@ -141,47 +173,60 @@ export default function Requests() {
             <span className="pixel-badge">Live Status Tracking</span>
           </div>
 
-          <table className="pixel-table">
-            <thead>
-              <tr>
-                <th style={{ width: '25%' }}>Request ID & Type</th>
-                <th style={{ width: '20%' }}>Date Submitted</th>
-                <th style={{ width: '35%' }}>Reason / Summary</th>
-                <th style={{ width: '20%' }}>Approval Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {myRequests.length === 0 ? (
+          <FetchStatus loading={loading} error={error} onRetry={retry} loadingText="Loading your requests..." />
+
+          {!loading && !error && (
+            <table className="pixel-table">
+              <thead>
                 <tr>
-                  <td colSpan="4" className="text-center py-6 text-on-surface-variant font-mono">
-                    No requests submitted yet. Use the form above to submit an application.
-                  </td>
+                  <th style={{ width: '25%' }}>Request ID & Type</th>
+                  <th style={{ width: '20%' }}>Date Submitted</th>
+                  <th style={{ width: '35%' }}>Reason / Summary</th>
+                  <th style={{ width: '20%' }}>Approval Status</th>
                 </tr>
-              ) : (
-                myRequests.map((r) => (
-                  <tr key={r.id}>
-                    <td className="font-bold">
-                      <div className="text-primary">{r.id}</div>
-                      <span className="pixel-badge text-xs">{r.category}</span>
-                    </td>
-                    <td className="font-mono text-sm">{r.dateSubmitted}</td>
-                    <td className="text-sm">
-                      <div className="font-bold">{r.reason}</div>
-                      {r.dates && r.dates !== 'N/A' && (
-                        <div className="text-xs text-on-surface-variant font-mono mt-1">Dates: {r.dates}</div>
-                      )}
-                      {r.adminNotes && (
-                        <div className="text-xs text-secondary font-mono mt-1">Faculty Remarks: {r.adminNotes}</div>
-                      )}
-                    </td>
-                    <td>
-                      <StatusBadge status={r.status} />
+              </thead>
+              <tbody>
+                {myRequests.length === 0 ? (
+                  <tr>
+                    <td colSpan="4" className="text-center py-6 text-on-surface-variant font-mono">
+                      No requests submitted yet. Use the form above to submit an application.
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : (
+                  myRequests.map((r) => (
+                    <tr key={r.id}>
+                      <td className="font-bold">
+                        <div className="text-primary">{r.id}</div>
+                        <span className="pixel-badge text-xs">{r.category}</span>
+                      </td>
+                      <td className="font-mono text-sm">{r.dateSubmitted}</td>
+                      <td className="text-sm">
+                        <div className="font-bold">{r.reason}</div>
+                        {r.dates && r.dates !== 'N/A' && (
+                          <div className="text-xs text-on-surface-variant font-mono mt-1">Dates: {r.dates}</div>
+                        )}
+                        {r.adminNotes && (
+                          <div className="text-xs text-secondary font-mono mt-1">Faculty Remarks: {r.adminNotes}</div>
+                        )}
+                      </td>
+                      <td>
+                        <StatusBadge status={r.status} />
+                        {r.status === 'PENDING' && (
+                          <button
+                            type="button"
+                            onClick={() => withdraw(r.id)}
+                            className="btn-pixel btn-pixel-secondary text-xs py-1 px-3 mt-2 block"
+                          >
+                            Withdraw
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          )}
         </div>
       </main>
     </>
