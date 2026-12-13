@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Modal from '../../components/Modal'
+import PageBanner from '../../components/PageBanner'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { useLocalStorage } from '../../hooks/useLocalStorage'
@@ -99,21 +100,16 @@ export default function Fees() {
 
   return (
     <>
-      {/* Banner */}
-      <div className="bg-surface-container border-b-4 border-on-surface p-6 shadow-[0px_4px_0px_0px_rgba(0,0,0,1)]">
-        <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
-          <div>
-            <span className="pixel-badge pixel-badge-gold mb-1">Treasury & Bank Gateway</span>
-            <h1 className="text-4xl text-primary font-bold uppercase">Fees & Payments Portal</h1>
-            <p className="text-on-surface-variant text-lg">
-              Fee breakdown, asynchronous bank payment gateway (Promise API), and official receipts.
-            </p>
-          </div>
-          <Link to="/student" className="btn-pixel">
-            &larr; Back to Dashboard
-          </Link>
-        </div>
-      </div>
+      <PageBanner
+        badge="Treasury & Bank Gateway"
+        badgeClass="pixel-badge pixel-badge-gold"
+        title="Fees & Payments Portal"
+        subtitle="Fee breakdown, asynchronous bank payment gateway (Promise API), and official receipts."
+      >
+        <Link to="/student" className="btn-pixel">
+          &larr; Back to Dashboard
+        </Link>
+      </PageBanner>
 
       <main className="flex-grow max-w-6xl w-full mx-auto p-6 my-6 space-y-8">
         {/* Account status summary */}

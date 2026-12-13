@@ -850,6 +850,12 @@ footer a {
   transition: opacity 0.2s ease-in-out;
 }
 
+/* Roll-number search match on a class page (was a <style> block in class-detail.html) */
+.highlight-row {
+  background-color: #b6f391 !important;
+  outline: 3px solid #366a19;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
