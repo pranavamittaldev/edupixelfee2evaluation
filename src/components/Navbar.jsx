@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { ADMIN_NAV, STUDENT_NAV } from '../data/navLinks'
@@ -10,7 +10,6 @@ import MobileBottomBar from './MobileBottomBar'
 export default function Navbar() {
   const { role, logout } = useAuth()
   const showToast = useToast()
-  const navigate = useNavigate()
   const [drawerOpen, setDrawerOpen] = useState(false)
 
   const links = role === 'admin' ? ADMIN_NAV : STUDENT_NAV
@@ -20,7 +19,8 @@ export default function Navbar() {
     setDrawerOpen(false)
     logout()
     showToast('👋 Session terminated. Successfully logged out.', 'info', 'LOGOUT')
-    navigate('/')
+    // No navigate() needed: on a protected page, ProtectedRoute now sees
+    // "no user" and sends us to /login by itself.
   }
 
   return (
