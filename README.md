@@ -1,5 +1,7 @@
 # EduPixel: College Student Management System (React version)
 
+**Live site:** https://edupixel-two.vercel.app
+
 EduPixel is a student management portal with a retro pixel-art look. It has two sides:
 
 - **Student portal:** dashboard, attendance, grades, timetable, fee payment with receipts, leave and certificate requests, hostel tickets, documents, library, transport, career, support and settings.
