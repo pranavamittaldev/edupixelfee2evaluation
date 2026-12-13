@@ -856,6 +856,28 @@ footer a {
   outline: 3px solid #366a19;
 }
 
+/* Keyboard focus ring (only shows when using Tab, not on mouse click) */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #1c1c13;
+  outline-offset: 2px;
+}
+
+/* People who turn on "reduce motion" in their system settings get no animations */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

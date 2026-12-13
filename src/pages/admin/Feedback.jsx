@@ -76,9 +76,9 @@ export default function Feedback() {
 
       <main className="flex-grow max-w-6xl w-full mx-auto p-6 my-6 space-y-6">
         {/* Filter buttons */}
-        <div className="flex justify-between items-center bg-surface-container-low p-4 border-4 border-on-surface shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+        <div className="flex flex-wrap gap-3 justify-between items-center bg-surface-container-low p-4 border-4 border-on-surface shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
           <span className="font-bold text-lg text-secondary">Feedback Filter & Inbox Status</span>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button onClick={() => setFilter('ALL')} className="btn-pixel py-1 text-xs">
               All Items ({items.length})
             </button>

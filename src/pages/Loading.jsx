@@ -29,7 +29,7 @@ export default function Loading() {
   }, [navigate])
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-6 hero-bg-gradient text-center">
+    <div className="min-h-dvh flex flex-col items-center justify-center p-6 hero-bg-gradient text-center">
       <div className="loading-card max-w-lg w-full p-8 rounded-2xl text-center">
         <div className="flex flex-col items-center justify-center gap-1 mb-6">
           <img src="/logo.png" alt="EduPixel Logo" className="w-40 md:w-48 h-auto object-contain animate-pixel-bounce" />
