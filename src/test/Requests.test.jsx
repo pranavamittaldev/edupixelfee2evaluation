@@ -1,60 +1,49 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import Requests from '../pages/student/Requests'
-import { jsonResponse, loginAs, renderWithProviders } from './helpers'
+import { loginAs, renderWithProviders } from './helpers'
 
-const SAMPLE = [
-  {
-    id: 'REQ-1',
-    studentName: 'Arjun Sharma',
-    category: 'Medical Leave',
-    dates: 'Aug 24',
-    reason: 'Viral fever',
-    status: 'PENDING',
-    dateSubmitted: '22 August 2026',
-  },
-]
-
-describe('Requests page (REST API)', () => {
-  it('shows loading, then the requests from the server', async () => {
+describe('Requests page', () => {
+  it('shows the starting requests when nothing is saved yet', () => {
     loginAs('student', 'Arjun Sharma')
-    vi.stubGlobal('fetch', vi.fn(() => jsonResponse(SAMPLE)))
-
     renderWithProviders(<Requests />)
-
-    expect(screen.getByText('⏳ Loading your requests...')).toBeInTheDocument()
-    expect(await screen.findByText('Viral fever')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Withdraw' })).toBeInTheDocument()
+    expect(screen.getByText('Viral Fever & Doctor Prescription')).toBeInTheDocument()
   })
 
-  it('shows an error with Try Again when the server is down, and Try Again works', async () => {
+  it('falls back to the starting requests when the saved data is broken', () => {
     loginAs('student', 'Arjun Sharma')
-    const fakeFetch = vi
-      .fn()
-      .mockImplementationOnce(() => Promise.reject(new TypeError('Failed to fetch')))
-      .mockImplementation(() => jsonResponse(SAMPLE))
-    vi.stubGlobal('fetch', fakeFetch)
-    const user = userEvent.setup()
-
+    localStorage.setItem('edupixel_requests', '{broken json')
     renderWithProviders(<Requests />)
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the server')
-    await user.click(screen.getByRole('button', { name: 'Try Again' }))
-    expect(await screen.findByText('Viral fever')).toBeInTheDocument()
+    expect(screen.getByText('Viral Fever & Doctor Prescription')).toBeInTheDocument()
   })
 
-  it('does not send an incomplete form to the server', async () => {
+  it('does not save an incomplete form', async () => {
     loginAs('student', 'Arjun Sharma')
-    const fakeFetch = vi.fn(() => jsonResponse(SAMPLE))
-    vi.stubGlobal('fetch', fakeFetch)
     const user = userEvent.setup()
-
     renderWithProviders(<Requests />)
-    await screen.findByText('Viral fever')
+
     await user.click(screen.getByRole('button', { name: /Submit Application/ }))
 
     expect(screen.getByText('Please fill in both dates and reason details.')).toBeInTheDocument()
-    expect(fakeFetch).toHaveBeenCalledTimes(1) // only the first GET, no POST
+    expect(JSON.parse(localStorage.getItem('edupixel_requests'))).toHaveLength(4) // unchanged
+  })
+
+  it('adds a new request, saves it, and can withdraw it', async () => {
+    loginAs('student', 'Arjun Sharma')
+    vi.spyOn(window, 'confirm').mockReturnValue(true) // answer "OK" to "Withdraw request?"
+    const user = userEvent.setup()
+    renderWithProviders(<Requests />)
+
+    await user.type(screen.getByLabelText(/Target Dates/i), 'Dec 20 - Dec 22')
+    await user.type(screen.getByLabelText(/Reason/i), 'Family function')
+    await user.click(screen.getByRole('button', { name: /Submit Application/ }))
+
+    const newRow = screen.getByText('Family function').closest('tr')
+    expect(JSON.parse(localStorage.getItem('edupixel_requests'))).toHaveLength(5)
+
+    await user.click(within(newRow).getByRole('button', { name: 'Withdraw' }))
+    expect(screen.queryByText('Family function')).not.toBeInTheDocument()
+    expect(JSON.parse(localStorage.getItem('edupixel_requests'))).toHaveLength(4)
   })
 })

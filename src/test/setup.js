@@ -8,4 +8,5 @@ afterEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   vi.unstubAllGlobals() // undo any fake fetch
+  vi.restoreAllMocks() // undo any spyOn
 })

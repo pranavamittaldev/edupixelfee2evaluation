@@ -5,30 +5,21 @@ EduPixel is a student management portal with a retro pixel-art look. It has two 
 - **Student portal:** dashboard, attendance, grades, timetable, fee payment with receipts, leave and certificate requests, hostel tickets, documents, library, transport, career, support and settings.
 - **Faculty / admin portal:** student search with filters, class rosters with roll-number lookup, approving or rejecting leave requests, student feedback, document checks, timetable editing, a leaderboard and an activity log.
 
-This version is built with **React 19 + React Hooks**, **React Router**, **Vite** and **Tailwind CSS**. Requests, leave decisions and hostel tickets are stored by a small REST API (**json-server**). The app also uses two public REST APIs: **Open Library** (book search) and **GitHub** (a student's projects). Login and settings are kept in the browser with `localStorage` and `sessionStorage`. The original HTML/CSS/JS version is kept in `legacy/`.
+This version is built with **React 19 + React Hooks**, **React Router**, **Vite** and **Tailwind CSS**. It uses two public REST APIs: **Open Library** (book search) and **GitHub** (a student's projects). There is no backend: requests, leave decisions, hostel tickets, payments, login and settings are kept in the browser with `localStorage` and `sessionStorage`. The original HTML/CSS/JS version is kept in `legacy/`.
 
 ## How to run it
 
 You need Node.js 20.19 or newer.
 
-Open **two terminals** in the project folder:
-
 ```bash
-# terminal 1: the REST API (json-server) on http://localhost:3001
 npm install
-npm run server
-
-# terminal 2: the website
 npm run dev
 ```
 
-Then open the address Vite prints (usually http://localhost:5173). If the API is not running, the Requests, Leaves and Hostel pages show an error with a **Try Again** button.
-
-The API address is set in `.env` (copy `.env.example` to `.env`). To reset the sample data, run `git checkout server/db.json`.
+Then open the address Vite prints (usually http://localhost:5173).
 
 | Command | What it does |
 |---|---|
-| `npm run server` | Starts the REST API (json-server) from `server/db.json` |
 | `npm run dev` | Starts the development server |
 | `npm run build` | Makes the production build in `dist/` |
 | `npm run preview` | Serves the production build |
@@ -50,22 +41,21 @@ The login form fills these in for you. You can also make a new account with **Si
 
 | API | Used on | Calls |
 |---|---|---|
-| json-server (ours) | Requests, Leaves, Hostel | `GET /requests`, `POST /requests`, `PATCH /requests/:id` (approve/reject), `DELETE /requests/:id` (withdraw), `GET /tickets`, `POST /tickets` |
 | Open Library | Library | `GET https://openlibrary.org/search.json?q=...` |
 | GitHub | Career | `GET https://api.github.com/users/<username>/repos` |
 
-Every API call shows a **loading** message, an **empty** message when nothing comes back, an **error** message with a **Try Again** button, and the data on **success**. GitHub allows 60 requests an hour without a key.
+Both APIs need no key. Every call goes through the `useFetch` custom hook (`hooks/useFetch.js`) and shows a **loading** message, an **empty** message when nothing comes back, an **error** message with a **Try Again** button, and the data on **success**. GitHub allows 60 requests an hour without a key.
 
 ## Tests
 
-`npm test` runs 16 tests in `src/test/`. They use **Vitest**, which has the same API as Jest (`describe`, `it`, `expect`) but runs on Vite, together with **React Testing Library**:
+`npm test` runs 17 tests in `src/test/`. They use **Vitest**, which has the same API as Jest (`describe`, `it`, `expect`) but runs on Vite, together with **React Testing Library**:
 
 | Test file | What it checks |
 |---|---|
 | `Login.test.jsx` | empty username and wrong password show errors; the demo login opens the student portal |
 | `ProtectedRoute.test.jsx` | logged-out visitors go to /login; a student cannot open admin pages |
 | `useFetch.test.js` | loading then data; friendly messages when the server is down or replies 404 |
-| `Requests.test.jsx` | requests load from the API; error + Try Again; an incomplete form is never sent |
+| `Requests.test.jsx` | starting requests show; broken saved data falls back safely; an incomplete form is not saved; add and withdraw a request |
 | `Search.test.jsx` | the name and group filters work together; the "no match" message |
 
 ## Performance
@@ -77,7 +67,7 @@ Every API call shows a **loading** message, an **empty** message when nothing co
 
 The site is a static Vite build, so Vercel needs no special settings: build command `npm run build`, output folder `dist`. `vercel.json` sends every address to `index.html`, so refreshing a page such as `/student/fees` works.
 
-Set the environment variable `VITE_API_URL` in Vercel to the address of the hosted json-server. Without it, the Requests, Leaves and Hostel pages show their error message; every other page works.
+No environment variables or server are needed: the two APIs are public, and everything else is stored in the visitor's browser.
 
 ## Folder structure
 
@@ -90,7 +80,6 @@ src/
   components/       Navbar, MobileDrawer, MobileBottomBar, Footer, Logo,
                     Modal, PageBanner, ProtectedRoute
   context/          AuthContext (who is logged in), ToastContext (pop-up messages)
-  api/              api.js: POST / PATCH / DELETE calls to json-server
   hooks/            useLocalStorage and useFetch (our own custom hooks)
   data/             starting data: accounts, fees, requests, hostel, classes, students, menu links
   test/             the tests (npm test)
@@ -98,7 +87,6 @@ src/
   pages/            Landing, Login, Loading, NotFound
   pages/student/    the 20 student pages
   pages/admin/      the 12 admin pages
-server/db.json      the data json-server serves (requests and tickets)
 public/             logo and background images
 legacy/             the old HTML version of the project
 ```
@@ -116,7 +104,7 @@ legacy/             the old HTML version of the project
 | `useMemo` | `pages/student/Fees.jsx` (amount due), `pages/admin/Search.jsx` (filtered list) |
 | `useCallback` | `context/ToastContext.jsx` (`showToast`) |
 | `useContext` and the Context API | `context/AuthContext.jsx`, `context/ToastContext.jsx` |
-| Custom hooks | `hooks/useLocalStorage.js` (Fees, Settings, Career), `hooks/useFetch.js` (Requests, Leaves, Hostel, Library, Career) |
+| Custom hooks | `hooks/useLocalStorage.js` (Fees, Requests, Leaves, Hostel, Settings, Career), `hooks/useFetch.js` (Library, Career) |
 | Controlled forms and validation | `pages/Login.jsx`, `pages/student/Requests.jsx`, `pages/student/Settings.jsx`, `pages/admin/Escalations.jsx` |
 | Events (click, change, submit) | `pages/admin/Feedback.jsx`, `pages/admin/Leaves.jsx`, `pages/student/Hostel.jsx` |
 | Routing: nested routes and `<Outlet>` | `App.jsx`, `layouts/Layout.jsx` |
@@ -127,8 +115,9 @@ legacy/             the old HTML version of the project
 | Lazy loading (`React.lazy`, `Suspense`) | `App.jsx`, `layouts/Layout.jsx` |
 | `React.memo` | `pages/admin/Search.jsx` |
 | Testing (Vitest/Jest API + React Testing Library) | `src/test/` |
-| Promises and `async`/`await` with `try`/`catch` | `pages/student/Fees.jsx` (payment), `api/api.js`, `pages/student/Requests.jsx` |
-| REST API with `fetch` (GET, POST, PATCH, DELETE) | `hooks/useFetch.js`, `api/api.js`, `pages/student/Requests.jsx`, `pages/admin/Leaves.jsx` |
+| Promises and `async`/`await` with `try`/`catch` | `pages/student/Fees.jsx` (payment), `hooks/useFetch.js` |
+| REST APIs with `fetch` (third-party: Open Library, GitHub) | `hooks/useFetch.js`, `pages/student/Library.jsx`, `pages/student/Career.jsx` |
+| CRUD (create, read, update, delete) | `pages/student/Requests.jsx` (add, withdraw), `pages/admin/Leaves.jsx` (approve/reject) |
 | Loading, empty, error and success states | `components/FetchStatus.jsx`, `pages/student/Library.jsx`, `pages/student/Career.jsx` |
 | `useEffect` cleanup with `AbortController` | `hooks/useFetch.js` |
 | Browser storage | `utils/storage.js`, `hooks/useLocalStorage.js`, `context/AuthContext.jsx` |
