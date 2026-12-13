@@ -1,7 +1,29 @@
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PageBanner from '../../components/PageBanner'
 import { GRADE_OPTIONS, GROUP_OPTIONS, STUDENTS } from '../../data/students'
+
+// React.memo: a row only re-renders when its own student changes,
+// not every time a letter is typed in the filter box
+const StudentRow = memo(function StudentRow({ student }) {
+  return (
+    <tr>
+      <td className="font-bold">{student.roll}</td>
+      <td className="font-bold">{student.name}</td>
+      <td>
+        <span className={student.groupBadge}>Class {student.group}</span>
+      </td>
+      <td>
+        <span className={student.gpaBadge}>{student.gpa} / 10</span>
+      </td>
+      <td>
+        <Link to={`/admin/classes/${student.group}`} className="btn-pixel py-1 text-xs">
+          View Class
+        </Link>
+      </td>
+    </tr>
+  )
+})
 
 export default function Search() {
   // The three filters (controlled inputs)
@@ -114,21 +136,7 @@ export default function Search() {
                 </tr>
               )}
               {results.map((student) => (
-                <tr key={student.roll}>
-                  <td className="font-bold">{student.roll}</td>
-                  <td className="font-bold">{student.name}</td>
-                  <td>
-                    <span className={student.groupBadge}>Class {student.group}</span>
-                  </td>
-                  <td>
-                    <span className={student.gpaBadge}>{student.gpa} / 10</span>
-                  </td>
-                  <td>
-                    <Link to={`/admin/classes/${student.group}`} className="btn-pixel py-1 text-xs">
-                      View Class
-                    </Link>
-                  </td>
-                </tr>
+                <StudentRow key={student.roll} student={student} />
               ))}
             </tbody>
           </table>

@@ -33,6 +33,7 @@ The API address is set in `.env` (copy `.env.example` to `.env`). To reset the s
 | `npm run build` | Makes the production build in `dist/` |
 | `npm run preview` | Serves the production build |
 | `npm run lint` | Checks the code with ESLint |
+| `npm test` | Runs the tests (Vitest + React Testing Library) |
 
 ## Demo logins
 
@@ -55,6 +56,29 @@ The login form fills these in for you. You can also make a new account with **Si
 
 Every API call shows a **loading** message, an **empty** message when nothing comes back, an **error** message with a **Try Again** button, and the data on **success**. GitHub allows 60 requests an hour without a key.
 
+## Tests
+
+`npm test` runs 16 tests in `src/test/`. They use **Vitest**, which has the same API as Jest (`describe`, `it`, `expect`) but runs on Vite, together with **React Testing Library**:
+
+| Test file | What it checks |
+|---|---|
+| `Login.test.jsx` | empty username and wrong password show errors; the demo login opens the student portal |
+| `ProtectedRoute.test.jsx` | logged-out visitors go to /login; a student cannot open admin pages |
+| `useFetch.test.js` | loading then data; friendly messages when the server is down or replies 404 |
+| `Requests.test.jsx` | requests load from the API; error + Try Again; an incomplete form is never sent |
+| `Search.test.jsx` | the name and group filters work together; the "no match" message |
+
+## Performance
+
+- **Lazy loading / code splitting:** the 32 portal pages are loaded with `React.lazy` and `<Suspense>` (`App.jsx`, `layouts/Layout.jsx`), so each page's code is downloaded only when it is opened.
+- **Memoization:** `useMemo` (fee total, search results), `useCallback` (`showToast`) and `React.memo` (`StudentRow` in `pages/admin/Search.jsx`).
+
+## Deployment (Vercel)
+
+The site is a static Vite build, so Vercel needs no special settings: build command `npm run build`, output folder `dist`. `vercel.json` sends every address to `index.html`, so refreshing a page such as `/student/fees` works.
+
+Set the environment variable `VITE_API_URL` in Vercel to the address of the hosted json-server. Without it, the Requests, Leaves and Hostel pages show their error message; every other page works.
+
 ## Folder structure
 
 ```
@@ -69,6 +93,7 @@ src/
   api/              api.js: POST / PATCH / DELETE calls to json-server
   hooks/            useLocalStorage and useFetch (our own custom hooks)
   data/             starting data: accounts, fees, requests, hostel, classes, students, menu links
+  test/             the tests (npm test)
   utils/            storage.js (safe JSON read/write, activity log), sound.js (button sounds)
   pages/            Landing, Login, Loading, NotFound
   pages/student/    the 20 student pages
@@ -99,6 +124,9 @@ legacy/             the old HTML version of the project
 | Dynamic routes (`useParams`) | `pages/admin/ClassDetail.jsx` (`/admin/classes/:classId`) |
 | `useNavigate`, `useSearchParams`, `NavLink` | `pages/Login.jsx`, `components/Navbar.jsx` |
 | 404 page | `pages/NotFound.jsx` |
+| Lazy loading (`React.lazy`, `Suspense`) | `App.jsx`, `layouts/Layout.jsx` |
+| `React.memo` | `pages/admin/Search.jsx` |
+| Testing (Vitest/Jest API + React Testing Library) | `src/test/` |
 | Promises and `async`/`await` with `try`/`catch` | `pages/student/Fees.jsx` (payment), `api/api.js`, `pages/student/Requests.jsx` |
 | REST API with `fetch` (GET, POST, PATCH, DELETE) | `hooks/useFetch.js`, `api/api.js`, `pages/student/Requests.jsx`, `pages/admin/Leaves.jsx` |
 | Loading, empty, error and success states | `components/FetchStatus.jsx`, `pages/student/Library.jsx`, `pages/student/Career.jsx` |

@@ -1,3 +1,4 @@
+import { lazy } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import Layout from './layouts/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -8,41 +9,44 @@ import Login from './pages/Login'
 import Loading from './pages/Loading'
 import NotFound from './pages/NotFound'
 
+// Portal pages are lazy loaded: each page's code is downloaded only when it is first opened
+// (code splitting). Layout shows a loading message meanwhile, using <Suspense>.
+
 // Student pages
-import Dashboard from './pages/student/Dashboard'
-import AcademicProfile from './pages/student/AcademicProfile'
-import Academics from './pages/student/Academics'
-import Attendance from './pages/student/Attendance'
-import Grades from './pages/student/Grades'
-import Subjects from './pages/student/Subjects'
-import Timetable from './pages/student/Timetable'
-import Calendar from './pages/student/Calendar'
-import Certificates from './pages/student/Certificates'
-import Fees from './pages/student/Fees'
-import Hostel from './pages/student/Hostel'
-import Requests from './pages/student/Requests'
-import Documents from './pages/student/Documents'
-import Library from './pages/student/Library'
-import Transport from './pages/student/Transport'
-import Campus from './pages/student/Campus'
-import Career from './pages/student/Career'
-import Support from './pages/student/Support'
-import Settings from './pages/student/Settings'
-import Circulars from './pages/student/Circulars'
+const Dashboard = lazy(() => import('./pages/student/Dashboard'))
+const AcademicProfile = lazy(() => import('./pages/student/AcademicProfile'))
+const Academics = lazy(() => import('./pages/student/Academics'))
+const Attendance = lazy(() => import('./pages/student/Attendance'))
+const Grades = lazy(() => import('./pages/student/Grades'))
+const Subjects = lazy(() => import('./pages/student/Subjects'))
+const Timetable = lazy(() => import('./pages/student/Timetable'))
+const Calendar = lazy(() => import('./pages/student/Calendar'))
+const Certificates = lazy(() => import('./pages/student/Certificates'))
+const Fees = lazy(() => import('./pages/student/Fees'))
+const Hostel = lazy(() => import('./pages/student/Hostel'))
+const Requests = lazy(() => import('./pages/student/Requests'))
+const Documents = lazy(() => import('./pages/student/Documents'))
+const Library = lazy(() => import('./pages/student/Library'))
+const Transport = lazy(() => import('./pages/student/Transport'))
+const Campus = lazy(() => import('./pages/student/Campus'))
+const Career = lazy(() => import('./pages/student/Career'))
+const Support = lazy(() => import('./pages/student/Support'))
+const Settings = lazy(() => import('./pages/student/Settings'))
+const Circulars = lazy(() => import('./pages/student/Circulars'))
 
 // Admin (faculty) pages
-import AdminDashboard from './pages/admin/AdminDashboard'
-import AdminProfile from './pages/admin/AdminProfile'
-import Search from './pages/admin/Search'
-import Classes from './pages/admin/Classes'
-import ClassDetail from './pages/admin/ClassDetail'
-import Leaves from './pages/admin/Leaves'
-import Feedback from './pages/admin/Feedback'
-import Escalations from './pages/admin/Escalations'
-import AdminDocuments from './pages/admin/AdminDocuments'
-import AdminTimetable from './pages/admin/AdminTimetable'
-import Leaderboard from './pages/admin/Leaderboard'
-import Activity from './pages/admin/Activity'
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'))
+const AdminProfile = lazy(() => import('./pages/admin/AdminProfile'))
+const Search = lazy(() => import('./pages/admin/Search'))
+const Classes = lazy(() => import('./pages/admin/Classes'))
+const ClassDetail = lazy(() => import('./pages/admin/ClassDetail'))
+const Leaves = lazy(() => import('./pages/admin/Leaves'))
+const Feedback = lazy(() => import('./pages/admin/Feedback'))
+const Escalations = lazy(() => import('./pages/admin/Escalations'))
+const AdminDocuments = lazy(() => import('./pages/admin/AdminDocuments'))
+const AdminTimetable = lazy(() => import('./pages/admin/AdminTimetable'))
+const Leaderboard = lazy(() => import('./pages/admin/Leaderboard'))
+const Activity = lazy(() => import('./pages/admin/Activity'))
 
 export default function App() {
   return (
