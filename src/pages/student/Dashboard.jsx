@@ -65,8 +65,8 @@ export default function Dashboard() {
             <p className="text-secondary font-bold font-mono">B.Tech CSE — 3rd Semester (Roll No: {user.roll})</p>
             <div className="flex flex-wrap gap-2 justify-center md:justify-start pt-1">
               <span className="pixel-badge text-xs">Status: Active</span>
-              <span className="pixel-badge pixel-badge-gold text-xs">CGPA: {user.cgpa} / 10.0</span>
-              <span className="pixel-badge pixel-badge-blue text-xs">Attendance: {user.attendance}</span>
+              <span className="pixel-badge pixel-badge-gold text-xs">CGPA: 8.5 / 10.0</span>
+              <span className="pixel-badge pixel-badge-blue text-xs">Attendance: 91%</span>
             </div>
           </div>
           <div className="flex gap-2">
