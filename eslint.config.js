@@ -15,6 +15,8 @@ export default defineConfig([
     },
     rules: {
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      // Context files also export their hook (useAuth, useToast)
+      'react-refresh/only-export-components': ['error', { allowExportNames: ['useAuth', 'useToast'] }],
     },
   },
 ])
