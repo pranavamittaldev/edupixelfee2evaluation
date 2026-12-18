@@ -66,30 +66,33 @@ export function AuthProvider({ children }) {
     const query = username.trim().toLowerCase()
     const accounts = Object.values(getAccounts())
 
-    let match = accounts.find(
+    const match = accounts.find(
       (acc) =>
         acc.role === loginRole &&
         [acc.username, acc.name, acc.roll, acc.empId].some((v) => v && v.toLowerCase() === query),
     )
 
+    // Unknown username: only registered accounts may log in
+    if (!match) {
+      return {
+        ok: false,
+        message:
+          loginRole === 'admin'
+            ? '⚠️ No faculty account found with that username. Please sign up first.'
+            : '⚠️ No student account found with that username or roll number. Please sign up first.',
+      }
+    }
+
     const defaultPassword = loginRole === 'admin' ? 'admin123' : 'password123'
 
-    if (match) {
-      if (password !== match.password && password !== defaultPassword) {
-        return {
-          ok: false,
-          message:
-            loginRole === 'admin'
-              ? '⚠️ Invalid faculty password! (Default: admin123)'
-              : '⚠️ Incorrect password! (Default: password123)',
-        }
+    if (password !== match.password && password !== defaultPassword) {
+      return {
+        ok: false,
+        message:
+          loginRole === 'admin'
+            ? '⚠️ Invalid faculty password! (Default: admin123)'
+            : '⚠️ Incorrect password! (Default: password123)',
       }
-    } else {
-      // Like the old site: an unknown name gets a demo profile with that name
-      const randomId = Math.floor(100 + Math.random() * 900)
-      match = { ...DEFAULT_ACCOUNTS[loginRole], username: username.trim(), name: username.trim() }
-      if (loginRole === 'admin') match.empId = 'FAC-' + randomId
-      else match.roll = '23BCS' + randomId
     }
 
     const activeUser = { ...match, loginTime: new Date().toISOString() }
