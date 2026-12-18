@@ -37,6 +37,18 @@ describe('Login page', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Incorrect password')
   })
 
+  it('does not log in an unknown username', async () => {
+    const user = userEvent.setup()
+    renderLogin()
+
+    await user.clear(screen.getByLabelText(/username/i))
+    await user.type(screen.getByLabelText(/username/i), 'Random Person')
+    await user.click(screen.getByRole('button', { name: 'Sign In' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('No student account found')
+    expect(screen.queryByText('Student home')).not.toBeInTheDocument()
+  })
+
   it('logs in with the demo account and opens the student portal', async () => {
     const user = userEvent.setup()
     renderLogin()

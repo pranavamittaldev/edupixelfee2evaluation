@@ -35,7 +35,7 @@ Then open the address Vite prints (usually http://localhost:5173).
 | Student | Arjun Sharma | password123 |
 | Admin | Dr. Rajesh Kumar | admin123 |
 
-The login form fills these in for you. You can also make a new account with **Sign Up**.
+The login form fills these in for you. Only registered accounts can log in: to use any other username, make an account with **Sign Up** first.
 
 **Try this:** log in as the student, apply for a leave on **Requests**, then log out. Log in as the admin, approve it on **Leaves**, then log in as the student again. The request now shows **APPROVED**.
 
@@ -50,11 +50,11 @@ Both APIs need no key. Every call goes through the `useFetch` custom hook (`hook
 
 ## Tests
 
-`npm test` runs 17 tests in `src/test/`. They use **Vitest**, which has the same API as Jest (`describe`, `it`, `expect`) but runs on Vite, together with **React Testing Library**:
+`npm test` runs 18 tests in `src/test/`. They use **Vitest**, which has the same API as Jest (`describe`, `it`, `expect`) but runs on Vite, together with **React Testing Library**:
 
 | Test file | What it checks |
 |---|---|
-| `Login.test.jsx` | empty username and wrong password show errors; the demo login opens the student portal |
+| `Login.test.jsx` | empty username, wrong password and unknown username show errors; the demo login opens the student portal |
 | `ProtectedRoute.test.jsx` | logged-out visitors go to /login; a student cannot open admin pages |
 | `useFetch.test.js` | loading then data; friendly messages when the server is down or replies 404 |
 | `Requests.test.jsx` | starting requests show; broken saved data falls back safely; an incomplete form is not saved; add and withdraw a request |
